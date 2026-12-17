@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form action="{{ url('/search') }}" method="get" class="nn-search mb-2" role="search">
+      <span class="icon">⌕</span>
+      <input type="search" name="q" class="form-control" placeholder="部署名・氏名・ふりがな・番号・用件（例：駐車場、診断書）" autofocus autocomplete="off" enterkeyhint="search">
+    </form>
+    <div class="nn-hints mb-3">
+      <span class="small text-muted me-1">〇〇の件は？</span>
+      {% for w in ['診断書','駐車場','給与','電子カルテ','紹介状','忘れ物','食事変更','面会'] %}<a href="{{ url('/search', q=w) }}">{{ w }}</a>{% endfor %}
+    </div>
+
+    <div class="nn-slot {{ slot }} mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div><b>{{ fmt_date(now.date()) }} {{ now.strftime('%H:%M') }}</b> ・ {{ slot_label }}</div>
+      <a href="{{ url('/emergency') }}" class="small">当直・緊急連絡先 →</a>
+    </div>
+
+    {% if slot != 'day' %}
+      <h2 class="nn-h">今日の当直・オンコール <small class="text-muted fw-normal">（{{ fmt_date(duty_date) }} 分）</small></h2>
+      <div class="nn-duty">
+      {% for item in duty if item.assignments or item.type.shared_number %}{{ m.duty_card(item) }}
+      {% else %}<p class="text-muted small">当番の登録がありません。</p>{% endfor %}
+      </div>
+      {% for g in after %}
+      <h2 class="nn-h">{{ g.name }}</h2>
+      <div class="nn-card"><ul class="nn-nums">
+        {% for e in g.entries|sort(attribute='sort_order') %}
+        <li class="nn-num"><span class="kind">{{ e.time_note or '連絡先' }}</span>
+          {% set href = tel_href(e.number, 'ext') %}{% if href %}<a class="no" href="{{ href }}">{{ e.number }}</a>{% else %}<span class="no">{{ e.number }}</span>{% endif %}
+          <span class="lbl"><b>{{ e.name }}</b> <small>{{ e.role }}{% if e.note %}・{{ e.note }}{% endif %}</small></span></li>
+        {% endfor %}
+      </ul></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    {% if v.logged_in %}
+    <h2 class="nn-h mt-lg-0">★ お気に入り</h2>
+    <div class="nn-card">
+      {% if favs %}
+      <ul class="nn-nums">
+        {% for n in favs %}{{ m.num_row(n, show_owner=(n.person.name if n.person_id else (n.department.short_name or n.department.name if n.department_id else ''))) }}{% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted small mb-0">よく使う番号の ★ を押すと、ここに並びます。</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <h2 class="nn-h">すぐ使う</h2>
+    <div class="row g-2 nn-admin-tiles">
+      <div class="col-6"><a href="{{ url('/dept') }}"><div class="t">▤ 部署一覧</div><div class="d">建物・フロア別にも</div></a></div>
+      <div class="col-6"><a href="{{ url('/lookup') }}"><div class="t">⇄ 逆引き</div><div class="d">かかってきた番号を調べる</div></a></div>
+      <div class="col-6"><a href="{{ url('/emergency') }}"><div class="t">✚ 緊急・時間外</div><div class="d">当直・緊急コード・連絡網</div></a></div>
+      <div class="col-6"><a href="{{ url('/print') }}"><div class="t">⎙ 内線表を印刷</div><div class="d">A4・A3・ポケット版</div></a></div>
+    </div>
+    {% if v.guest %}
+    <p class="small text-muted mt-3">ログインせずに閲覧しています（院内端末）。限定番号やお気に入りを使うには<a href="{{ url('/login') }}">ログイン</a>してください。</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

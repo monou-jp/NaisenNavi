@@ -1,0 +1,24 @@
+# index.cgi と同じフォルダに .htaccess という名前でコピーする
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Authorization ヘッダー（APIトークン）を CGI に渡す
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]
+</IfModule>
+
+# 万一アプリ一式を公開ディレクトリに置いた場合に備え、DB・ソース等への直接アクセスを遮断
+<FilesMatch "\.(db|db-wal|db-shm|py|pyc|env|sample|service|bat|csv|md|txt)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+RedirectMatch 404 /(data|tests|deploy|docs|\.git)(/|$)

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ qs ~ ' の検索｜' if qs }}{% endblock %}
+{% block content %}
+<form action="{{ url('/search') }}" method="get" class="nn-search mb-3" role="search">
+  <span class="icon">⌕</span>
+  <input id="live-q" type="search" name="q" value="{{ qs }}" class="form-control" autofocus autocomplete="off" enterkeyhint="search"
+         placeholder="部署名・略称・氏名・ふりがな・番号・用件"
+         hx-get="{{ url('/search') }}" hx-trigger="input changed delay:250ms, search" hx-target="#results">
+</form>
+<div id="results">{% include "partials/results.html" %}</div>
+{% endblock %}

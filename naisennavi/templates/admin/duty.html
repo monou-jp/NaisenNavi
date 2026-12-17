@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}当直・オンコール表｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">当直・オンコール表</h1>
+{% include "admin/_nav.html" %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <div class="btn-group">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/duty', month=prev_m) }}">‹ 前月</a>
+    <span class="btn btn-sm btn-light fw-bold">{{ month.year }}年{{ month.month }}月</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/duty', month=next_m) }}">翌月 ›</a>
+  </div>
+  <div class="d-flex gap-1 flex-wrap">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/m/duty-types') }}">当番種別の設定</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/duty/export.csv', month=month.strftime('%Y-%m')) }}">この月をCSV出力</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/duty/export.csv', month=month.strftime('%Y-%m'), blank='1') }}">入力用ひな形</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-9">
+    <div class="table-responsive">
+    <table class="table table-bordered table-nn duty-grid">
+      <thead><tr><th>日付</th>{% for t in types %}<th>{{ t.name }}{% if not t.active %}<br><small>(無効)</small>{% endif %}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for d in days %}
+      <tr class="{{ 'sun' if d.weekday() == 6 }} {{ 'sat' if d.weekday() == 5 }} {{ 'hol' if d in holidays }} {{ 'today' if d == today }}">
+        <th class="text-nowrap">{{ fmt_date(d)[5:] }}{% if d in holidays %}<br><small class="text-danger">{{ holidays[d] }}</small>{% endif %}</th>
+        {% for t in types %}
+        <td>
+          {% for a in grid.get((d, t.id), []) %}
+          <div class="d-flex justify-content-between gap-1">
+            <span>{{ a.person.name if a.person_id else a.person_name }}{% if a.number %} <small class="text-muted">{{ a.number }}</small>{% endif %}</span>
+            <form method="post" action="{{ url('/admin/duty/' ~ a.id ~ '/delete') }}" class="m-0"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-link btn-sm p-0 text-danger" title="削除">×</button></form>
+          </div>
+          {% endfor %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="col-xl-3">
+    <form method="post" action="{{ url('/admin/duty/assign') }}" class="nn-card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="fw-semibold mb-2">当番を登録・差し替え</div>
+      <label class="form-label">日付</label><input type="date" name="date" class="form-control form-control-sm mb-2" value="{{ today.isoformat() }}">
+      <label class="form-label">当番</label><select name="duty_type" class="form-select form-select-sm mb-2">{% for t in types if t.active %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+      <label class="form-label">職員</label><select name="staff_no" class="form-select form-select-sm mb-2">{% for val, lbl in people %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}</select>
+      <label class="form-label">または氏名（非常勤・委託など）</label><input name="person_name" class="form-control form-control-sm mb-2">
+      <label class="form-label">個別の連絡先（任意）</label><input name="number" class="form-control form-control-sm mb-2" inputmode="tel">
+      <div class="form-check mb-2"><input type="hidden" name="replace" value="0"><input type="checkbox" class="form-check-input" name="replace" value="1" id="rep" checked><label class="form-check-label small" for="rep">同じ日の担当を置き換える</label></div>
+      <button class="btn btn-sm btn-primary w-100">登録</button>
+    </form>
+    <form method="post" action="{{ url('/admin/duty/import', month=month.strftime('%Y-%m')) }}" enctype="multipart/form-data" class="nn-card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="fw-semibold mb-1">当番表CSVの取込</div>
+      <p class="small text-muted mb-2">シフト管理システム等から出力したCSV（日付, 当番コード, 当番名, 職員番号, 氏名, 連絡先, 備考）。同じ日・同じ当番は置き換えます。APIからも取り込めます（README参照）。</p>
+      <input type="file" name="file" accept=".csv" class="form-control form-control-sm mb-2" required>
+      <button class="btn btn-sm btn-outline-primary w-100">取り込む</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

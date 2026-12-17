@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}部署一覧｜{% endblock %}
+{% macro dept_link(d) %}
+<a href="{{ url('/dept/' ~ d.id) }}" class="fw-semibold">{{ d.name }}</a>
+{% for n in d.numbers if n.kind in ('ext','rep') and v.can_see(n) %}{% if loop.index <= 2 %}<span class="nn-chip">{{ kinds[n.kind] }} {{ n.number }}</span>{% endif %}{% endfor %}
+{% endmacro %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <h1 class="nn-page-title mb-0">部署一覧</h1>
+  <div class="d-flex gap-2">
+    <div class="btn-group btn-group-sm">
+      <a href="{{ url('/dept') }}" class="btn btn-outline-secondary {{ 'active' if mode != 'place' }}">組織順</a>
+      <a href="{{ url('/dept', by='place') }}" class="btn btn-outline-secondary {{ 'active' if mode == 'place' }}">建物・フロア別</a>
+    </div>
+    {% if v.is_admin %}<a href="{{ url('/edit/dept/new') }}" class="btn btn-sm btn-primary">＋部署を追加</a>{% endif %}
+  </div>
+</div>
+<div class="mt-3">
+{% if mode == 'place' %}
+  {% for bld, floors in buildings.items() %}
+  <h2 class="nn-h">{{ bld }}</h2>
+  <div class="row g-2">
+    {% for fl, ds in floors|dictsort %}
+    <div class="col-md-6 col-xl-4"><div class="nn-card h-100">
+      <div class="small text-muted mb-1">{{ fl }}</div>
+      {% for d in ds %}<div class="mb-1">{{ dept_link(d) }}</div>{% endfor %}
+    </div></div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="row g-2 nn-tree">
+  {% for d in roots %}
+    <div class="col-md-6 col-xl-4"><div class="nn-card h-100">
+      <div>{{ dept_link(d) }}</div>
+      <div class="small text-muted">{{ d.building }}{{ d.floor }}</div>
+      {% for c in children.get(d.id, []) %}
+      <div class="child mt-1">{{ dept_link(c) }}
+        {% for g in children.get(c.id, []) %}<div class="child">{{ dept_link(g) }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div></div>
+  {% endfor %}
+  </div>
+{% endif %}
+</div>
+{% endblock %}

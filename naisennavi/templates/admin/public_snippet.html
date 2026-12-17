@@ -1,0 +1,15 @@
+<!-- 内線ナビ 外部公開用 番号一覧（{{ updated.isoformat() }} 出力）ここから -->
+<div class="nn-public-numbers">
+  <h2>{{ title }}</h2>
+  <table>
+    <thead><tr><th>窓口</th><th>電話番号・FAX</th></tr></thead>
+    <tbody>
+{% for r in rows %}
+      <tr><td>{{ r.dept_name }}{% if r.label and r.label != r.dept_name %}<br><small>{{ r.label }}</small>{% endif %}</td><td>{{ r.kind_label }}　<a href="tel:{{ r.number_norm }}">{{ r.number }}</a>{% if r.note %}<br><small>{{ r.note }}</small>{% endif %}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+  {% if note %}<p>{{ note }}</p>{% endif %}
+  <p><small>{{ updated.year }}年{{ updated.month }}月{{ updated.day }}日 現在</small></p>
+</div>
+<!-- ここまで -->

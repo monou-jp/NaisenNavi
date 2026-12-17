@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}ユーザー編集｜{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url('/admin/users') }}">ユーザー管理</a></nav>
+<h1 class="nn-page-title">{{ 'ユーザーの編集' if u else 'ユーザーの追加' }}</h1>
+{% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+<form method="post" class="nn-card" style="max-width:40rem">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label">ユーザー名 *</label><input name="username" class="form-control" value="{{ u.username if u }}" required></div>
+    <div class="col-md-6"><label class="form-label">表示名</label><input name="display_name" class="form-control" value="{{ u.display_name if u }}"></div>
+    <div class="col-md-6"><label class="form-label">権限</label><select name="role" class="form-select">{% for k, l in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if u and u.role == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">担当部署（部署更新担当のみ使用）</label><select name="department_code" class="form-select">{% for val, lbl in depts %}<option value="{{ val }}" {{ 'selected' if u and u.department_id and u.department.code == val }}>{{ lbl }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">{{ 'パスワードを再設定' if u else 'パスワード *' }}</label><input type="password" name="password" class="form-control" autocomplete="new-password" {{ 'required' if not u }}>
+      <div class="form-text">{{ '変更しない場合は空欄' if u }} 8文字以上・英数字</div></div>
+    <div class="col-md-6 pt-md-4">
+      <div class="form-check"><input type="hidden" name="must_change" value="0"><input class="form-check-input" type="checkbox" name="must_change" value="1" id="mc" checked><label class="form-check-label" for="mc">次回ログイン時にパスワード変更を求める</label></div>
+      <div class="form-check"><input type="hidden" name="active" value="0"><input class="form-check-input" type="checkbox" name="active" value="1" id="ac" {{ 'checked' if not u or u.active }}><label class="form-check-label" for="ac">有効</label></div>
+      {% if u and u.locked_until %}<div class="form-check"><input class="form-check-input" type="checkbox" name="unlock" value="1" id="ul"><label class="form-check-label" for="ul">ロックを解除</label></div>{% endif %}
+    </div>
+  </div>
+  <button class="btn btn-primary mt-3">保存</button>
+</form>
+{% endblock %}

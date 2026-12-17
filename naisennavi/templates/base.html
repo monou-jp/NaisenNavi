@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>{% block title %}{% endblock %}{{ app_name }}｜{{ hospital }}</title>
+<link rel="stylesheet" href="{{ url('/static/vendor/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ url('/static/css/app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{{ 'embed' if embed }}" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+{% set p = request_path %}
+{% if demo %}<div class="nn-demo text-center py-1 px-2 no-print">公開デモです。データは架空で、定期的に初期化されます。</div>{% endif %}
+{% if not embed %}
+<nav class="navbar navbar-expand-xl navbar-dark nn-nav no-print">
+  <div class="container-xl">
+    <a class="navbar-brand" href="{{ url('/') }}">☎ {{ app_name }}<small class="d-none d-sm-inline">{{ hospital }}</small></a>
+    {% if v.logged_in or v.guest %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nnNav" aria-label="メニュー"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nnNav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/search') }}" href="{{ url('/search') }}">検索</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/dept') }}" href="{{ url('/dept') }}">部署一覧</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/lookup') }}" href="{{ url('/lookup') }}">逆引き</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/emergency') }}" href="{{ url('/emergency') }}">緊急・時間外</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/print') }}" href="{{ url('/print') }}">印刷</a></li>
+        {% if v.logged_in %}<li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/favorites') }}" href="{{ url('/favorites') }}">★ お気に入り</a></li>{% endif %}
+      </ul>
+      <ul class="navbar-nav">
+        {% if v.is_editor %}
+        <li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/changes') }}" href="{{ url('/changes') }}">予定変更{% if pending_requests %} <span class="badge text-bg-warning badge-pending">{{ pending_requests }}</span>{% endif %}</a></li>
+        {% endif %}
+        {% if v.is_admin %}<li class="nav-item"><a class="nav-link {{ 'active' if p.startswith('/admin') }}" href="{{ url('/admin') }}">管理</a></li>
+        {% elif v.role == 'operator' %}<li class="nav-item"><a class="nav-link" href="{{ url('/admin/devices') }}">端末台帳</a></li>{% endif %}
+        {% if v.logged_in %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">{{ v.user.display_name }}</a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">{{ ROLES[v.role] }}</span></li>
+            <li><a class="dropdown-item" href="{{ url('/history') }}">変更履歴・過去の内線表</a></li>
+            <li><a class="dropdown-item" href="{{ url('/account/password') }}">パスワード変更</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="{{ url('/logout') }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="dropdown-item">ログアウト</button></form></li>
+          </ul>
+        </li>
+        {% else %}
+        <li class="nav-item"><a class="nav-link" href="{{ url('/login') }}">ログイン</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+<main class="container-xl py-3">
+  {% if flash_msg %}<div class="alert alert-{{ flash_msg.level }} py-2 no-print">{{ flash_msg.msg }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% if not embed %}
+<footer class="container-xl pb-4 small text-muted no-print">
+  {{ app_name }} {{ version }} ・ 門王（monou.jp）オープンソース医療機関向けシリーズ ・
+  <a class="text-muted" href="{{ source_url }}" rel="noopener">ソースコード（AGPL-3.0-or-later）</a>
+</footer>
+{% if v.logged_in or v.guest %}
+<nav class="nn-tabbar d-xl-none no-print">
+  <a href="{{ url('/') }}" class="{{ 'active' if p == '/' }}"><span class="ico">⌂</span>ホーム</a>
+  <a href="{{ url('/search') }}" class="{{ 'active' if p.startswith('/search') }}"><span class="ico">⌕</span>検索</a>
+  <a href="{{ url('/lookup') }}" class="{{ 'active' if p.startswith('/lookup') }}"><span class="ico">⇄</span>逆引き</a>
+  <a href="{{ url('/emergency') }}" class="{{ 'active' if p.startswith('/emergency') }}"><span class="ico">✚</span>時間外</a>
+  {% if v.logged_in %}<a href="{{ url('/favorites') }}" class="{{ 'active' if p.startswith('/favorites') }}"><span class="ico">★</span>お気に入り</a>
+  {% else %}<a href="{{ url('/dept') }}" class="{{ 'active' if p.startswith('/dept') }}"><span class="ico">▤</span>部署</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+<script src="{{ url('/static/vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url('/static/vendor/htmx.min.js') }}"></script>
+<script src="{{ url('/static/js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

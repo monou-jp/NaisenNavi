@@ -1,0 +1,4 @@
+<form method="post" action="{{ url('/favorites/toggle') }}" class="d-inline m-0" hx-post="{{ url('/favorites/toggle') }}" hx-swap="outerHTML">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="number_id" value="{{ n.id }}">
+  <button class="nn-fav {{ 'on' if on }}" title="{{ 'お気に入りから外す' if on else 'お気に入りに追加' }}" aria-label="お気に入り">★</button>
+</form>

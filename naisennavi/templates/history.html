@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}変更履歴｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">変更履歴・過去の内線表</h1>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <h2 class="nn-h mt-0">適用済みの変更</h2>
+    <div class="table-responsive">
+    <table class="table table-sm table-nn align-middle">
+      <thead><tr><th>適用日</th><th>内容</th><th>件数</th><th>登録者</th><th>経路</th></tr></thead>
+      <tbody>
+      {% for cs in items %}
+      <tr>
+        <td class="text-nowrap">{{ fmt_date(cs.effective_date) }}</td>
+        <td><a href="{{ url('/history/' ~ cs.id) }}">{{ cs.title }}</a></td>
+        <td>{{ cs.diff_list|length }}</td>
+        <td class="small">{{ cs.created_by.display_name if cs.created_by_id else 'システム' }}</td>
+        <td class="small">{{ {'manual':'画面','csv':'CSV','request':'変更依頼','api':'API'}.get(cs.source, cs.source) }}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="text-muted">まだありません</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if pages > 1 %}<nav><ul class="pagination pagination-sm">{% for i in range(1, pages + 1) %}<li class="page-item {{ 'active' if i == page }}"><a class="page-link" href="{{ url('/history', page=i) }}">{{ i }}</a></li>{% endfor %}</ul></nav>{% endif %}
+  </div>
+  <div class="col-lg-4">
+    <h2 class="nn-h mt-0">過去の内線表を見る</h2>
+    <form class="nn-card" action="{{ url('/print/render') }}" method="get" target="_blank">
+      <label class="form-label">日付</label>
+      <input type="date" name="as_of" class="form-control mb-2" value="{{ snaps[1].isoformat() if snaps|length > 1 else today.isoformat() }}" max="{{ today.isoformat() }}">
+      <button class="btn btn-outline-primary w-100">その日の内線表を開く</button>
+      <div class="form-text">変更があった日ごとに全体の記録を残しています。</div>
+    </form>
+    <div class="small mt-2">記録のある日：{% for d in snaps[:20] %}<a class="nn-chip text-decoration-none" target="_blank" href="{{ url('/print/render', as_of=d.isoformat()) }}">{{ d.strftime('%Y/%m/%d') }}</a>{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}

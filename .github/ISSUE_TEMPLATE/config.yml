@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: セキュリティ上の問題（非公開で報告）
+    url: https://github.com/monou-jp/NaisenNavi/security/advisories/new
+    about: 脆弱性は公開の Issue に書かず、こちらから報告してください
+  - name: 導入支援・カスタマイズ・商用ライセンスのご相談
+    url: https://monou.jp
+    about: 門王（monou.jp）のお問い合わせ窓口

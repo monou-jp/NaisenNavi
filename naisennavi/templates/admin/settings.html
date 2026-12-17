@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}設定｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">設定</h1>
+{% include "admin/_nav.html" %}
+{% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+<form method="post" style="max-width:52rem">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% for title, items in groups %}
+  <h2 class="nn-h">{{ title }}</h2>
+  <div class="nn-card"><div class="row g-3">
+    {% for key, label, typ, opts in items %}
+    <div class="{{ 'col-12' if typ in ('text',) and key in ('guest_networks','kind_labels','print_footer','public_note') else 'col-md-6' }}">
+      {% set val = S.get(key) %}
+      {% if typ == 'bool' %}
+        <div class="form-check"><input type="hidden" name="{{ key }}" value="0"><input class="form-check-input" type="checkbox" name="{{ key }}" value="1" id="s_{{ key }}" {{ 'checked' if val == '1' }}><label class="form-check-label" for="s_{{ key }}">{{ label }}</label></div>
+      {% else %}
+        <label class="form-label" for="s_{{ key }}">{{ label }}</label>
+        {% if typ == 'select' %}<select name="{{ key }}" id="s_{{ key }}" class="form-select">{% for v2, l2 in opts %}<option value="{{ v2 }}" {{ 'selected' if v2 == val }}>{{ l2 }}</option>{% endfor %}</select>
+        {% else %}<input name="{{ key }}" id="s_{{ key }}" class="form-control" value="{{ val }}" type="{{ 'time' if typ == 'time' else ('number' if typ == 'int' else 'text') }}">{% endif %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div></div>
+  {% endfor %}
+  <button class="btn btn-primary mt-3">保存</button>
+</form>
+<p class="small text-muted mt-3">祝日・休診日は<a href="{{ url('/admin/m/holidays') }}">休日マスタ</a>、検索の言い換えは<a href="{{ url('/admin/m/synonyms') }}">同義語</a>、帳票は<a href="{{ url('/admin/m/layouts') }}">印刷レイアウト</a>で設定します。</p>
+{% endblock %}

@@ -1,0 +1,13 @@
+# 改行コードはリポジトリ内では LF に統一
+* text=auto eol=lf
+
+# CGI は LF でないと動かない
+*.cgi text eol=lf
+# Windows のバッチファイルは CRLF
+*.bat text eol=crlf
+
+# CSV サンプルは BOM・改行コードを含めてそのまま保持
+*.csv -text
+
+# 同梱ライブラリ（GitHub の言語統計・差分から除外）
+naisennavi/static/vendor/** linguist-vendored -diff

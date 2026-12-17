@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}バックアップ｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">バックアップと復元</h1>
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small text-muted">保存先：<code>{{ backup_dir }}</code></span>
+      <form method="post" action="{{ url('/admin/backup/now') }}" class="m-0"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-primary">今すぐバックアップ</button></form>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-sm table-nn align-middle small">
+      <thead><tr><th>ファイル</th><th>作成日時</th><th>サイズ</th><th></th></tr></thead>
+      <tbody>
+      {% for b in items %}
+      <tr><td><code>{{ b.name }}</code></td><td>{{ b.mtime|dt }}</td><td>{{ (b.size / 1024)|round(1) }} KB</td>
+        <td class="text-end text-nowrap">
+          {% if not demo %}<a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/backup/download/' ~ b.name) }}">ダウンロード</a>
+          <form method="post" action="{{ url('/admin/backup/restore') }}" class="d-inline" data-confirm="{{ b.name }} の状態に戻します。よろしいですか？">
+            <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ b.name }}"><input type="hidden" name="confirm" value="復元する">
+            <button class="btn btn-sm btn-outline-danger">この時点に戻す</button></form>{% endif %}
+        </td></tr>
+      {% else %}<tr><td colspan="4" class="text-muted">まだありません</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    {% if not demo %}
+    <form method="post" action="{{ url('/admin/backup/restore') }}" enctype="multipart/form-data" class="nn-card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="fw-semibold mb-1">ファイルから復元</div>
+      <p class="small text-muted">別の場所に保管していたバックアップ（.db）をアップロードして復元します。復元前の状態は自動で退避されます。</p>
+      <input type="file" name="file" accept=".db" class="form-control form-control-sm mb-2" required>
+      <input name="confirm" class="form-control form-control-sm mb-2" placeholder="確認のため「復元する」と入力">
+      <button class="btn btn-sm btn-danger">復元する</button>
+    </form>
+    {% else %}<div class="alert alert-light border small">デモサイトではダウンロード・復元は無効です。</div>{% endif %}
+    <div class="nn-card small">
+      <div class="fw-semibold mb-1">バックアップの考え方</div>
+      <ul class="mb-0">
+        <li>設定で有効にすると、1日1回（その日最初のアクセス時）自動でバックアップします。保持世代数を超えた古い自動バックアップは削除されます。</li>
+        <li>データは1つのファイル（<code>{{ db_path }}</code>）です。サーバー停止中なら、このファイルをコピーするだけでもバックアップになります。</li>
+        <li>院外・別媒体への保管は、OSのタスクスケジューラ／cron で <code>python manage.py backup --dir 共有フォルダ</code> を実行してください（README参照）。</li>
+        <li>過去の内線表の記録（スナップショット）：{{ snaps }} 件</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}エラー {{ code }}｜{% endblock %}
+{% block content %}
+<div class="nn-card mt-4 text-center py-4">
+  <div class="display-6 text-muted">{{ code }}</div>
+  <p class="mt-2">{{ message or ('ページが見つかりません' if code == 404 else 'エラーが発生しました') }}</p>
+  <a href="{{ url('/') }}" class="btn btn-outline-primary btn-sm">ホームへ戻る</a>
+</div>
+{% endblock %}

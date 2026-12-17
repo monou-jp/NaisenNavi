@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}初期設定｜{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <h1 class="nn-page-title">内線ナビの初期設定</h1>
+    <p class="small text-muted">最初の管理者アカウントと、病院ごとに違う基本設定を登録します。あとから「管理 → 設定」で変更できます。</p>
+    {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+    <form method="post" class="nn-card">
+      <h2 class="nn-h mt-0">病院</h2>
+      <div class="mb-3"><label class="form-label">病院名 *</label><input name="hospital_name" class="form-control" required></div>
+      <h2 class="nn-h">時間帯（夜間・休日の表示切替）</h2>
+      <div class="row g-2 mb-2">
+        <div class="col-6 col-md-3"><label class="form-label">平日 開始</label><input type="time" name="weekday_start" value="08:30" class="form-control"></div>
+        <div class="col-6 col-md-3"><label class="form-label">平日 終了</label><input type="time" name="weekday_end" value="17:15" class="form-control"></div>
+        <div class="col-6 col-md-3"><label class="form-label">土曜日</label><select name="saturday_mode" class="form-select"><option value="closed">休診</option><option value="half">午前のみ</option><option value="open">平日と同じ</option></select></div>
+        <div class="col-6 col-md-3"><label class="form-label">当直の日付切替</label><input type="time" name="duty_switch_time" value="08:30" class="form-control"></div>
+      </div>
+      <h2 class="nn-h">最初の管理者</h2>
+      <div class="row g-2">
+        <div class="col-md-6"><label class="form-label">ユーザー名 *</label><input name="username" class="form-control" required autocomplete="username"></div>
+        <div class="col-md-6"><label class="form-label">表示名</label><input name="display_name" class="form-control" placeholder="総務課 〇〇"></div>
+        <div class="col-md-6"><label class="form-label">パスワード *</label><input type="password" name="password" class="form-control" required autocomplete="new-password"></div>
+        <div class="col-md-6"><label class="form-label">パスワード（確認）*</label><input type="password" name="password2" class="form-control" required autocomplete="new-password"></div>
+      </div>
+      <div class="form-text mb-3">8文字以上・英字と数字を含めてください。</div>
+      <button class="btn btn-primary">設定して始める</button>
+    </form>
+    <p class="small text-muted">続いて、既存のExcel内線表をCSVで取り込めます（管理 → CSV取込）。CSVのひな形も同じ画面からダウンロードできます。</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+# Linux サーバーで常駐させる場合の例
+#   sudo cp deploy/systemd/naisennavi.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now naisennavi
+# 詳しくは docs/deployment.md を参照
+[Unit]
+Description=NaisenNavi (院内電話帳・内線表)
+After=network.target
+
+[Service]
+Type=simple
+User=naisen
+Group=naisen
+WorkingDirectory=/opt/naisennavi
+Environment=NAISEN_DATA_DIR=/var/lib/naisennavi
+# リバースプロキシ（nginx 等）を同じサーバーに置く場合
+Environment=NAISEN_TRUSTED_PROXIES=127.0.0.1/32
+Environment=NAISEN_COOKIE_SECURE=1
+ExecStart=/opt/naisennavi/.venv/bin/python /opt/naisennavi/manage.py run --host 127.0.0.1 --port 8088
+Restart=on-failure
+# 最小権限で動かす
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/naisennavi
+
+[Install]
+WantedBy=multi-user.target

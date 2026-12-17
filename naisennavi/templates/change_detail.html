@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ cs.title }}｜{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url('/history') }}">変更履歴</a>{% if v.is_editor %} ／ <a href="{{ url('/changes') }}">予定変更</a>{% endif %}</nav>
+<h1 class="nn-page-title mb-1">{{ cs.title }}</h1>
+<div class="mb-3">{{ m.status_badge(cs.status) }} 適用日 <b>{{ fmt_date(cs.effective_date) }}</b>
+  <span class="text-muted small ms-2">登録：{{ cs.created_by.display_name if cs.created_by_id else 'システム' }}（{{ cs.created_at|dt }}）
+  {% if cs.approved_by_id %}・{{ '承認' if cs.status != 'rejected' else '却下' }}：{{ cs.approved_by.display_name }}（{{ cs.approved_at|dt }}）{% endif %}
+  {% if cs.applied_at and cs.status == 'applied' %}・反映：{{ cs.applied_at|dt }}{% endif %}</span>
+</div>
+{% if cs.note %}<div class="alert alert-light border small" style="white-space:pre-wrap">{{ cs.note }}</div>{% endif %}
+{% if cs.errors %}<div class="alert alert-danger small" style="white-space:pre-wrap">{{ cs.errors }}</div>{% endif %}
+
+{% if cs.status == 'applied' %}
+  {{ m.diff_table(diffs) }}
+{% elif preview %}
+  <h2 class="nn-h">反映される内容（現在のデータとの差分）</h2>
+  {% if preview[1] %}<div class="alert alert-warning small">現時点で適用すると次のエラーになります：<br>{{ preview[1]|join('<br>'|safe) }}</div>{% endif %}
+  {{ m.diff_table(preview[0]) }}
+{% else %}
+  <p class="text-muted small">{{ cs.ops_list|length }} 件の操作</p>
+{% endif %}
+{% if hidden_diffs %}<p class="small text-muted mt-1">ほかに表示権限のない番号（限定番号など）の変更が {{ hidden_diffs }} 件あります。</p>{% endif %}
+
+{% if v.is_editor and cs.status in ('requested', 'scheduled', 'failed') %}
+<div class="nn-card mt-3 no-print">
+  <div class="d-flex flex-wrap gap-2 align-items-end">
+  {% if v.is_admin and cs.status == 'requested' %}
+    <form method="post" action="{{ url('/changes/' ~ cs.id ~ '/approve') }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-success">承認する</button></form>
+    <form method="post" action="{{ url('/changes/' ~ cs.id ~ '/reject') }}" class="d-flex gap-1"><input type="hidden" name="_csrf" value="{{ csrf }}"><input name="reason" class="form-control" placeholder="却下理由"><button class="btn btn-outline-danger text-nowrap">却下</button></form>
+  {% endif %}
+  {% if v.is_admin and cs.status == 'scheduled' %}
+    <form method="post" action="{{ url('/changes/' ~ cs.id ~ '/apply_now') }}" data-confirm="適用日を今日にして、すぐに反映しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-primary">今すぐ適用</button></form>
+  {% endif %}
+  {% if v.is_admin and cs.status in ('scheduled', 'requested') %}
+    <form method="post" action="{{ url('/changes/' ~ cs.id ~ '/reschedule') }}" class="d-flex gap-1"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="date" name="effective_date" class="form-control" min="{{ today.isoformat() }}" value="{{ cs.effective_date.isoformat() }}"><button class="btn btn-outline-secondary text-nowrap">適用日を変更</button></form>
+  {% endif %}
+  {% if v.is_admin and cs.status == 'failed' %}
+    <form method="post" action="{{ url('/changes/' ~ cs.id ~ '/retry') }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-warning">再適用</button></form>
+  {% endif %}
+  {% if cs.status in ('requested', 'scheduled') and (v.is_admin or cs.created_by_id == v.user.id) %}
+    <form method="post" action="{{ url('/changes/' ~ cs.id ~ '/cancel') }}" data-confirm="この変更を取り消しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-outline-secondary">取り消す</button></form>
+  {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

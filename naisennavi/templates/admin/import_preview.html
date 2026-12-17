@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}CSV取込の確認｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">取込内容の確認</h1>
+<p>{{ nrows }} 行を読み込み、{{ nops }} 件の操作になります。下の差分を確認してから反映してください。</p>
+{% if warnings %}<div class="alert alert-warning small">{% for w in warnings[:50] %}<div>{{ w }}</div>{% endfor %}{% if warnings|length > 50 %}<div>…ほか {{ warnings|length - 50 }} 件</div>{% endif %}</div>{% endif %}
+{% if errors %}<div class="alert alert-danger small"><b>エラーがあるため反映できません。</b>{% for e in errors[:50] %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+{{ m.diff_table(diffs) }}
+{% if not errors and nops %}
+<form method="post" action="{{ url('/admin/import/confirm') }}" class="nn-card mt-3">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="replace_numbers" value="{{ '1' if opts.replace_numbers else '0' }}"><input type="hidden" name="replace_people" value="{{ '1' if opts.replace_people else '0' }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5"><label class="form-label">変更の名前</label><input name="title" class="form-control" value="{{ title }}"></div>
+    <div class="col-md-3"><label class="form-label">適用日</label><input type="date" name="effective_date" class="form-control" value="{{ eff.isoformat() }}" min="{{ today.isoformat() }}"></div>
+    <div class="col-md-4"><input name="change_note" class="form-control" placeholder="メモ（任意）"></div>
+  </div>
+  <button class="btn btn-primary mt-3">{{ '今すぐ反映する' if eff == today else (eff.strftime('%Y/%m/%d') ~ ' に反映する予定変更として登録') }}</button>
+  <a href="{{ url('/admin/import') }}" class="btn btn-outline-secondary mt-3">やり直す</a>
+</form>
+{% else %}
+<a href="{{ url('/admin/import') }}" class="btn btn-outline-secondary mt-3">戻る</a>
+{% endif %}
+{% endblock %}

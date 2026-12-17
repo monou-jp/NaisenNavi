@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ d.name }}｜{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url('/dept') }}">部署一覧</a>{% if d.parent_id %} ／ <a href="{{ url('/dept/' ~ d.parent_id) }}">{{ d.parent.name }}</a>{% endif %}</nav>
+{% if not d.active %}<div class="alert alert-secondary py-2">この部署は廃止（無効）になっています。</div>{% endif %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="nn-page-title mb-1">{{ d.name }}</h1>
+    <div class="text-muted small">{{ d.short_name ~ ' ・ ' if d.short_name }}{{ d.building }}{{ d.floor }} {{ d.room }}{% if d.is_window %} ・ <span class="badge text-bg-success">外部窓口</span>{% endif %}</div>
+  </div>
+  {% if can_edit %}
+  <div class="d-flex gap-1 flex-wrap">
+    <a class="btn btn-sm btn-outline-primary" href="{{ url('/edit/dept/' ~ d.id) }}">部署情報を編集</a>
+    <a class="btn btn-sm btn-primary" href="{{ url('/edit/number/new', dept=d.id) }}">＋番号</a>
+    <a class="btn btn-sm btn-outline-primary" href="{{ url('/edit/person/new', dept=d.id) }}">＋職員</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if upcoming %}
+<div class="alert alert-info py-2 mt-3 small">
+  {% for cs in upcoming %}<div>{{ m.status_badge(cs.status) }} <b>{{ fmt_date(cs.effective_date) }}</b> から：<a href="{{ url('/history/' ~ cs.id) }}">{{ cs.title }}</a></div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-7">
+    <div class="nn-card">
+      {% if numbers %}<ul class="nn-nums">{% for n in numbers %}{{ m.num_row(n) }}{% endfor %}</ul>
+      {% else %}<p class="text-muted small mb-0">登録されている番号はありません。</p>{% endif %}
+      {% if hidden %}<div class="nn-hidden-note mt-1">ほかに表示権限のない番号が {{ hidden }} 件あります</div>{% endif %}
+      {% if can_edit and numbers %}
+      <details class="mt-2 small"><summary class="text-muted">番号を編集</summary>
+        {% for n in numbers %}<a class="me-2" href="{{ url('/edit/number/' ~ n.id) }}">{{ n.label or n.number }}</a>{% endfor %}
+      </details>
+      {% endif %}
+    </div>
+    {% if people %}
+    <h2 class="nn-h">所属の職員</h2>
+    {% for p in people %}
+    <div class="nn-card py-2">
+      <div><a href="{{ url('/person/' ~ p.id) }}" class="fw-semibold">{{ p.name }}</a> <small class="text-muted">{{ p.title }}</small></div>
+      {% if people_nums[p.id] %}<ul class="nn-nums">{% for n in people_nums[p.id] %}{{ m.num_row(n) }}{% endfor %}</ul>{% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if d.keywords %}
+    <h2 class="nn-h mt-lg-0">担当業務（こんな用件はこちら）</h2>
+    <div>{% for k in d.keywords|kw %}<a class="nn-chip text-decoration-none" href="{{ url('/search', q=k) }}">{{ k }}</a>{% endfor %}</div>
+    {% endif %}
+    {% if d.description %}<h2 class="nn-h">業務内容</h2><p class="small">{{ d.description }}</p>{% endif %}
+    {% if children %}
+    <h2 class="nn-h">下位の部署</h2>
+    {% for c in children %}<div><a href="{{ url('/dept/' ~ c.id) }}">{{ c.name }}</a></div>{% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

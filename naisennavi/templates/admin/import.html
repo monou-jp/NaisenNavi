@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}CSV取込｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">電話帳CSVの取込（一括更新）</h1>
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" enctype="multipart/form-data" class="nn-card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="mb-3"><label class="form-label">CSVファイル</label><input type="file" name="file" accept=".csv,text/csv" class="form-control" required>
+        <div class="form-text">UTF-8（BOM付き可）・Shift_JIS のどちらでも読み込めます。Excelで「CSV」保存したものをそのまま使えます。</div></div>
+      <div class="mb-3"><label class="form-label">変更の名前</label><input name="title" class="form-control" placeholder="例：{{ next_month.year }}年{{ next_month.month }}月 人事異動"></div>
+      <div class="mb-3"><label class="form-label">適用日</label><input type="date" name="effective_date" class="form-control" value="{{ today.isoformat() }}" min="{{ today.isoformat() }}">
+        <div class="form-text">未来の日付にすると「予定変更」として登録され、その日に自動で切り替わります（例：{{ fmt_date(next_month) }}付の異動）。</div></div>
+      <div class="form-check"><input type="checkbox" class="form-check-input" name="replace_numbers" value="1" id="rn"><label class="form-check-label" for="rn">CSVに載っていない番号を削除（無効化）する＝全件置き換え</label></div>
+      <div class="form-check mb-3"><input type="checkbox" class="form-check-input" name="replace_people" value="1" id="rp"><label class="form-check-label" for="rp">CSVに載っていない職員を無効化する（退職者の一括反映）</label></div>
+      <button class="btn btn-primary">内容を確認する（まだ反映しません）</button>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="nn-card small">
+      <div class="fw-semibold mb-1">CSVの形式</div>
+      <p class="mb-1">1行＝1番号（Excelの内線表と同じ考え方）。番号のない部署・職員も1行で登録できます。</p>
+      <ul class="mb-2">
+        <li><b>ID</b> があればその番号を更新、空なら「番号＋種別＋持ち主」で照合し、なければ新規</li>
+        <li><b>部署コード</b>・<b>職員番号</b> がキーです（職員番号が空なら同じ部署の同姓同名を照合、なければ自動採番）</li>
+        <li><b>種別</b>：内線 / PHS / 院内スマホ / 直通 / FAX / 代表 / 業務携帯 / その他</li>
+        <li><b>公開範囲</b>：外部案内可 / 院内 / 限定（空欄は院内）</li>
+        <li><b>削除</b> 列に 1 を入れた行の番号は無効化</li>
+      </ul>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/export/template.csv') }}">ひな形CSV</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/export/directory.csv') }}">現在の電話帳CSV（UTF-8）</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/export/directory.csv', enc='sjis') }}">同（Shift_JIS）</a>
+      </div>
+      <p class="mt-2 mb-0 text-muted">おすすめ手順：現在のCSVを出力 → Excelで異動分を書き換え → 適用日を指定して取込。</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

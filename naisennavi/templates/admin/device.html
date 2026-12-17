@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ d.asset_no }}｜{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url('/admin/devices') }}">端末台帳</a></nav>
+<div class="d-flex justify-content-between flex-wrap gap-2">
+  <h1 class="nn-page-title">{{ d.asset_no }} <small class="text-muted fs-6">{{ KINDS.get(d.kind) }} {{ d.number }}</small></h1>
+  {% if v.is_admin %}<a class="btn btn-sm btn-outline-primary align-self-start" href="{{ url('/admin/m/devices-edit/' ~ d.id) }}">台帳情報を編集</a>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="nn-card small">
+      <table class="table table-sm mb-0">
+        <tr><th>状態</th><td>{{ STATUS.get(d.status) }}</td></tr>
+        <tr><th>番号</th><td class="fw-bold">{{ d.number }}</td></tr>
+        <tr><th>貸与先</th><td>{{ d.assigned_person.name if d.assigned_person_id }} {{ d.assigned_department.name if d.assigned_department_id }} {{ d.assigned_note }}</td></tr>
+        <tr><th>機種</th><td>{{ d.model }}</td></tr>
+        <tr><th>製造番号</th><td>{{ d.serial }}</td></tr>
+        <tr><th>購入日</th><td>{{ d.purchased_on or '' }}</td></tr>
+        <tr><th>備考</th><td>{{ d.note }}</td></tr>
+      </table>
+    </div>
+    <form method="post" action="{{ url('/admin/devices/' ~ d.id ~ '/event') }}" class="nn-card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="fw-semibold mb-2">記録を追加（貸与・返却・故障・修理）</div>
+      <div class="row g-2">
+        <div class="col-6"><input type="date" name="date" class="form-control form-control-sm" value="{{ today.isoformat() }}"></div>
+        <div class="col-6"><select name="kind" class="form-select form-select-sm">{% for k, l in EVENTS.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="内容（例：落下で液晶割れ、代替機貸出）"></div>
+        <div class="col-6"><select name="status" class="form-select form-select-sm"><option value="">状態は変えない</option>{% for k, l in STATUS.items() %}<option value="{{ k }}">→ {{ l }}</option>{% endfor %}</select></div>
+        <div class="col-6"><input name="staff_no" class="form-control form-control-sm" placeholder="貸与先 職員番号"></div>
+        <div class="col-6"><input name="dept_code" class="form-control form-control-sm" placeholder="貸与先 部署コード"></div>
+        <div class="col-6"><input name="assigned_note" class="form-control form-control-sm" placeholder="貸与先メモ"></div>
+      </div>
+      <div class="form-text">「貸与」を選ぶと貸与先を更新し使用中に、「返却」を選ぶと貸与先を外して予備にします。</div>
+      <button class="btn btn-sm btn-primary mt-2">記録する</button>
+    </form>
+  </div>
+  <div class="col-lg-7">
+    <h2 class="nn-h mt-0">履歴</h2>
+    <div class="table-responsive">
+    <table class="table table-sm table-nn">
+      <thead><tr><th>日付</th><th>種類</th><th>内容</th><th>記録者</th></tr></thead>
+      <tbody>{% for e in events %}<tr><td class="text-nowrap">{{ e.date }}</td><td>{{ EVENTS.get(e.kind) }}</td><td>{{ e.note }}</td><td class="small">{{ e.user.display_name if e.user_id }}</td></tr>
+      {% else %}<tr><td colspan="4" class="text-muted">記録はありません</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

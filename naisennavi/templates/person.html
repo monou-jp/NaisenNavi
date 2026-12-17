@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ p.name }}｜{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url('/dept') }}">部署一覧</a>{% if p.department_id %} ／ <a href="{{ url('/dept/' ~ p.department_id) }}">{{ p.department.name }}</a>{% endif %}</nav>
+{% if not p.active %}<div class="alert alert-secondary py-2">この職員は無効（異動・退職など）になっています。</div>{% endif %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="nn-page-title mb-1">{{ p.name }} <small class="text-muted fs-6">{{ p.kana }}</small></h1>
+    <div class="text-muted small">{{ p.title }}{% if p.department_id %} ・ {{ p.department.name }}（{{ p.department.building }}{{ p.department.floor }}）{% endif %}</div>
+  </div>
+  {% if can_edit %}
+  <div class="d-flex gap-1">
+    <a class="btn btn-sm btn-outline-primary" href="{{ url('/edit/person/' ~ p.id) }}">編集</a>
+    <a class="btn btn-sm btn-primary" href="{{ url('/edit/number/new', person=p.id) }}">＋番号</a>
+  </div>
+  {% endif %}
+</div>
+{% if upcoming %}
+<div class="alert alert-info py-2 mt-3 small">
+  {% for cs in upcoming %}<div>{{ m.status_badge(cs.status) }} <b>{{ fmt_date(cs.effective_date) }}</b> から：<a href="{{ url('/history/' ~ cs.id) }}">{{ cs.title }}</a></div>{% endfor %}
+</div>
+{% endif %}
+<div class="row g-3 mt-1">
+  <div class="col-lg-7">
+    <div class="nn-card">
+      {% if numbers %}<ul class="nn-nums">{% for n in numbers %}{{ m.num_row(n) }}{% endfor %}</ul>
+      {% else %}<p class="text-muted small mb-0">表示できる個人の番号はありません。{% if p.department_id %}<a href="{{ url('/dept/' ~ p.department_id) }}">所属部署の番号</a>にかけてください。{% endif %}</p>{% endif %}
+      {% if hidden %}<div class="nn-hidden-note mt-1">表示権限のない番号が {{ hidden }} 件あります（交換台にお問い合わせください）</div>{% endif %}
+      {% if can_edit and numbers %}
+      <details class="mt-2 small"><summary class="text-muted">番号を編集</summary>
+        {% for n in numbers %}<a class="me-2" href="{{ url('/edit/number/' ~ n.id) }}">{{ n.label or n.number }}</a>{% endfor %}
+      </details>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    {% if duties %}
+    <h2 class="nn-h mt-lg-0">直近の当番（2週間）</h2>
+    <div class="nn-card py-2 small">{% for a in duties %}<div>{{ fmt_date(a.date) }} {{ a.duty_type.name }}</div>{% endfor %}</div>
+    {% endif %}
+    {% if p.keywords %}
+    <h2 class="nn-h">担当業務</h2>
+    <div>{% for k in p.keywords|kw %}<a class="nn-chip text-decoration-none" href="{{ url('/search', q=k) }}">{{ k }}</a>{% endfor %}</div>
+    {% endif %}
+    {% if p.note %}<h2 class="nn-h">備考</h2><p class="small">{{ p.note }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

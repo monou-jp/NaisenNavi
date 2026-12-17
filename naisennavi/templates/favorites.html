@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}お気に入り｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">★ お気に入り</h1>
+<div class="nn-card">
+{% if rows %}
+  <ul class="nn-nums">
+  {% for n in rows %}{{ m.num_row(n, show_owner=(n.person.name if n.person_id else (n.department.name if n.department_id else ''))) }}{% endfor %}
+  </ul>
+{% else %}
+  <p class="text-muted mb-0">まだありません。検索結果や部署のページで番号の横の ★ を押すと登録できます。</p>
+{% endif %}
+</div>
+{% endblock %}

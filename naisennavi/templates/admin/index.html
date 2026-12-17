@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}管理｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">管理</h1>
+{% include "admin/_nav.html" %}
+<div class="row g-2 mb-3">
+  {% for label, val, href in [('部署', stats.depts, '/dept'), ('職員', stats.people, '/dept'), ('番号', stats.numbers, '/print'),
+                              ('承認待ち', stats.requested, '/changes?status=requested'), ('適用予定', stats.scheduled, '/changes?status=scheduled'),
+                              ('適用失敗', stats.failed, '/changes?status=failed'), ('利用者', stats.users, '/admin/users'), ('修理中の端末', stats.devices_repair, '/admin/devices?status=repair')] %}
+  <div class="col-6 col-md-3"><a class="nn-card d-block text-decoration-none text-body mb-0" href="{{ url(href.split('?')[0]) }}{{ '?' ~ href.split('?')[1] if '?' in href }}">
+    <div class="small text-muted">{{ label }}</div><div class="fs-4 fw-bold {{ 'text-danger' if label in ('適用失敗',) and val }}{{ 'text-warning' if label == '承認待ち' and val }}">{{ val }}</div></a></div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <h2 class="nn-h mt-0">これから反映される変更</h2>
+    <div class="nn-card">
+      {% for cs in upcoming %}<div class="py-1 border-bottom">{{ m.status_badge(cs.status) }} <b>{{ fmt_date(cs.effective_date) }}</b> <a href="{{ url('/history/' ~ cs.id) }}">{{ cs.title }}</a></div>
+      {% else %}<div class="text-muted small">ありません</div>{% endfor %}
+    </div>
+    <h2 class="nn-h">データの点検</h2>
+    <div class="nn-card small">
+      {% if dups %}
+      <div class="fw-semibold text-danger">同じ番号が複数か所に登録されています（{{ dups|length }}件）</div>
+      <ul class="mb-2">{% for grp in dups[:10] %}<li>{{ grp[0].number }}：{% for n in grp %}{{ n.person.name if n.person_id else (n.department.name if n.department_id else n.label) }}{{ '、' if not loop.last }}{% endfor %}</li>{% endfor %}</ul>
+      {% else %}<div>✓ 番号の重複はありません</div>{% endif %}
+      {% if no_number %}
+      <div class="fw-semibold text-warning-emphasis mt-2">番号が1つもない部署（{{ no_number|length }}件）</div>
+      <div>{% for d in no_number %}<a class="nn-chip text-decoration-none" href="{{ url('/dept/' ~ d.id) }}">{{ d.name }}</a>{% endfor %}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <h2 class="nn-h mt-0">マスタ・設定</h2>
+    <div class="row g-2 nn-admin-tiles">
+      {% for href, t, d in [('/admin/m/duty-types','当番種別','当直・オンコールの種類'), ('/admin/m/contact-entries','緊急連絡先の明細','夜間窓口・緊急コード・連絡網'),
+                            ('/admin/m/holidays','休日マスタ','祝日・病院休診日'), ('/admin/m/synonyms','検索の同義語','給料→給与 など'),
+                            ('/admin/tokens','APIトークン','グループウェア・シフト連携'), ('/admin/export/directory.csv','電話帳CSV出力','Excelで開けるUTF-8')] %}
+      <div class="col-6"><a href="{{ url(href) }}"><div class="t">{{ t }}</div><div class="d">{{ d }}</div></a></div>
+      {% endfor %}
+    </div>
+    <h2 class="nn-h">バックアップ</h2>
+    <div class="nn-card small">{% if backups %}最新：{{ backups[0].name }}（{{ backups[0].mtime|dt }}）{% else %}まだありません{% endif %} — <a href="{{ url('/admin/backup') }}">管理</a></div>
+    <h2 class="nn-h">最近の操作</h2>
+    <div class="nn-card small">
+      {% for a in recent %}<div class="text-truncate">{{ a.at.strftime('%m/%d %H:%M') }} {{ a.username or '-' }} {{ actions.get(a.action, a.action) }} <span class="text-muted">{{ a.target }}</span></div>{% endfor %}
+      <a href="{{ url('/admin/audit') }}">監査ログをすべて見る</a>
+    </div>
+    {% if demo %}
+    <form method="post" action="{{ url('/admin/demo-reset') }}" class="mt-3" data-confirm="デモデータを初期化しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-outline-warning btn-sm">デモデータを今すぐ初期化</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

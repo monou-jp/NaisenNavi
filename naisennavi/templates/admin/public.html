@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}外部公開用の番号一覧｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">外部公開用の番号一覧</h1>
+{% include "admin/_nav.html" %}
+<p class="small text-muted">公開範囲が「外部案内可」の番号だけを集めます（{{ rows|length }} 件）。院内限定・限定の番号は含まれません。ホームページ担当者に渡す形式を選んでください。</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm btn-primary" href="{{ url('/admin/public/export', fmt='html') }}">単体のHTMLページ</a>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url('/admin/public/export', fmt='snippet') }}">貼り付け用HTML（部品）</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/public/export', fmt='csv') }}">CSV</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/public/export', fmt='json') }}">JSON</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/settings') }}">タイトル・注記を変更</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <h2 class="nn-h mt-0">プレビュー</h2>
+    <div class="nn-card">{{ snippet|safe }}</div>
+  </div>
+  <div class="col-lg-6">
+    <h2 class="nn-h mt-0">貼り付け用HTML</h2>
+    <textarea id="snip" class="form-control font-monospace small" rows="18" readonly>{{ snippet }}</textarea>
+    <button class="btn btn-sm btn-outline-secondary mt-2" data-copy="#snip">コピー</button>
+    <p class="small text-muted mt-2">CMSの「HTML」ブロックに貼り付けられます。見た目はサイト側のCSSに合わせて、<code>.nn-public-numbers</code> クラスで調整してください。</p>
+  </div>
+</div>
+{% endblock %}

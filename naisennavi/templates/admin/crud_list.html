@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ crud.title }}｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">{{ crud.title }}</h1>
+{% include "admin/_nav.html" %}
+{% if crud.help %}<div class="alert alert-light border small">{{ crud.help }}</div>{% endif %}
+<div class="d-flex justify-content-end gap-2 mb-2">
+  {% if crud.slug == 'contact-groups' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/m/contact-entries') }}">連絡先の明細へ</a>{% endif %}
+  {% if crud.slug == 'contact-entries' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/m/contact-groups') }}">グループへ</a>{% endif %}
+  <a class="btn btn-sm btn-primary" href="{{ url('/admin/m/' ~ crud.slug ~ '/new') }}">＋追加</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-nn align-middle">
+  <thead><tr>{% for label, _ in crud.columns %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>
+  {% for o in items %}
+  <tr>{% for c in rows[loop.index0] %}<td>{{ c }}</td>{% endfor %}
+    <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{ url('/admin/m/' ~ crud.slug ~ '/' ~ o.id) }}">編集</a></td></tr>
+  {% else %}<tr><td colspan="{{ crud.columns|length + 1 }}" class="text-muted">登録がありません</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if crud.slug == 'holidays' %}
+<form method="post" action="{{ url('/admin/m/holidays/import') }}" enctype="multipart/form-data" class="nn-card small" style="max-width:34rem">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="fw-semibold mb-1">CSVで一括登録（見出し：日付, 名称, 区分）</div>
+  <div class="d-flex gap-2"><input type="file" name="file" accept=".csv" class="form-control form-control-sm" required><button class="btn btn-sm btn-outline-primary text-nowrap">取り込む</button></div>
+</form>
+{% endif %}
+{% endblock %}

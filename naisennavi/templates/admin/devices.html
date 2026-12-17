@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}端末台帳｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">端末台帳（PHS・院内スマホ）</h1>
+{% if v.is_admin %}{% include "admin/_nav.html" %}{% endif %}
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+  <input name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width:16rem" placeholder="管理番号・番号・貸与先・機種">
+  <select name="status" class="form-select form-select-sm" style="max-width:10rem"><option value="">状態：すべて</option>{% for k, l in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if request_q_status == k }}>{{ l }}</option>{% endfor %}</select>
+  <select name="kind" class="form-select form-select-sm" style="max-width:10rem"><option value="">種別：すべて</option>{% for k, l in KINDS.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+  <button class="btn btn-sm btn-outline-secondary">絞り込み</button>
+  {% if v.is_admin %}<a class="btn btn-sm btn-primary ms-auto" href="{{ url('/admin/m/devices-edit/new') }}">＋端末を登録</a>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url('/admin/devices/export.csv') }}">CSV出力</a>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-nn align-middle">
+  <thead><tr><th>管理番号</th><th>種別</th><th>番号</th><th>状態</th><th>貸与先</th><th>機種</th><th>備考</th></tr></thead>
+  <tbody>
+  {% for d in items %}
+  <tr>
+    <td><a href="{{ url('/admin/devices/' ~ d.id) }}">{{ d.asset_no }}</a></td>
+    <td>{{ KINDS.get(d.kind) }}</td>
+    <td class="fw-bold">{{ d.number }}</td>
+    <td><span class="badge {{ {'in_use':'text-bg-success','spare':'text-bg-secondary','repair':'text-bg-warning','retired':'text-bg-dark','lost':'text-bg-danger'}[d.status] }}">{{ STATUS.get(d.status) }}</span></td>
+    <td class="small">{{ d.assigned_person.name if d.assigned_person_id }}{{ ' ／ ' if d.assigned_person_id and d.assigned_department_id }}{{ d.assigned_department.name if d.assigned_department_id }} {{ d.assigned_note }}</td>
+    <td class="small">{{ d.model }}</td>
+    <td class="small text-muted">{{ d.note }}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="text-muted">登録がありません</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if v.is_admin %}
+<form method="post" action="{{ url('/admin/devices/import') }}" enctype="multipart/form-data" class="nn-card small" style="max-width:36rem">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="fw-semibold mb-1">CSVで一括登録・更新</div>
+  <div class="text-muted mb-2">見出し：{{ ['管理番号','種別','機種','製造番号','番号','状態','貸与部署コード','貸与先職員番号','貸与先メモ','購入日','備考']|join('、') }}（管理番号で照合）</div>
+  <div class="d-flex gap-2"><input type="file" name="file" accept=".csv" class="form-control form-control-sm" required><button class="btn btn-sm btn-outline-primary text-nowrap">取り込む</button></div>
+</form>
+{% endif %}
+{% endblock %}

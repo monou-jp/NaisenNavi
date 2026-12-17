@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}番号から逆引き｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">番号から逆引き</h1>
+<form action="{{ url('/lookup') }}" method="get" class="nn-search mb-3">
+  <span class="icon">⇄</span>
+  <input type="search" name="n" value="{{ n }}" class="form-control" inputmode="tel" autofocus autocomplete="off"
+         placeholder="かかってきた番号（内線・PHS・外線）">
+</form>
+{% if res %}
+  {% set any_hit = res.exact or res.partial or res.duty or res.contact or res.devices %}
+  {% for x in res.exact %}
+  <div class="nn-card" style="border-left:4px solid var(--nn-teal)">
+    <div class="small text-muted">完全一致</div>
+    <div class="title">
+      {% if x.person %}<a href="{{ url('/person/' ~ x.person.id) }}">{{ x.person.name }}</a> <small class="text-muted fw-normal">{{ x.person.title }}</small>{% endif %}
+      {% if x.dept %}{{ ' ／ ' if x.person }}<a href="{{ url('/dept/' ~ x.dept.id) }}">{{ x.dept.name }}</a>{% endif %}
+    </div>
+    {% if x.dept %}<div class="meta">{{ x.dept.building }}{{ x.dept.floor }} {{ x.dept.room }}</div>{% endif %}
+    <ul class="nn-nums">{{ m.num_row(x.number, highlight=True) }}</ul>
+  </div>
+  {% endfor %}
+  {% for t in res.duty %}
+  <div class="nn-card" style="border-left:4px solid #b42318">
+    <div class="small text-muted">当番の固定番号</div>
+    <div class="title">{{ t.name }} <small class="text-muted fw-normal">{{ t.time_note }}</small></div>
+    {% for a in duty_now.get(t.id, []) %}<div>今の担当：<b>{{ a.person.name if a.person_id else a.person_name }}</b> {{ a.person.title if a.person_id }}</div>
+    {% else %}<div class="meta">今日の担当者は未登録です</div>{% endfor %}
+  </div>
+  {% endfor %}
+  {% for e in res.contact %}
+  <div class="nn-card"><div class="small text-muted">{{ e.group.name }}</div>
+    <div class="title">{{ e.name }} <small class="text-muted fw-normal">{{ e.role }}</small></div></div>
+  {% endfor %}
+  {% if res.partial %}
+  <h2 class="nn-h">末尾が一致する番号</h2>
+  {% for x in res.partial %}
+  <div class="nn-card py-2">
+    <div>{% if x.person %}<a href="{{ url('/person/' ~ x.person.id) }}">{{ x.person.name }}</a> {% endif %}{% if x.dept %}<a href="{{ url('/dept/' ~ x.dept.id) }}">{{ x.dept.name }}</a>{% endif %}</div>
+    <ul class="nn-nums">{{ m.num_row(x.number) }}</ul>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% if res.devices %}
+  <h2 class="nn-h">端末台帳</h2>
+  {% for d in res.devices %}
+  <div class="nn-card py-2"><a href="{{ url('/admin/devices/' ~ d.id) }}">{{ d.asset_no }}</a> {{ d.model }} —
+    貸与先：{{ d.assigned_person.name if d.assigned_person_id }}{{ d.assigned_department.name if d.assigned_department_id }} {{ d.assigned_note }}</div>
+  {% endfor %}
+  {% endif %}
+  {% if res.past %}
+  <h2 class="nn-h">以前この番号を使っていた</h2>
+  {% for p in res.past %}
+  <div class="nn-card py-2">{{ p.who }} <small class="text-muted">（{{ fmt_date(p.date) }} 時点の内線表に掲載）</small></div>
+  {% endfor %}
+  {% endif %}
+  {% if not any_hit and not res.past %}
+  <div class="nn-card text-muted">「{{ n }}」は登録されていません。外線の場合は市外局番から入力してください。</div>
+  {% endif %}
+{% else %}
+<p class="text-muted small">内線・PHS・直通外線・FAXのどれでも調べられます。ハイフンや全角数字はそのまま入力して構いません。当直PHSなど当番の固定番号なら、今日の担当者も表示します。</p>
+{% endif %}
+{% endblock %}

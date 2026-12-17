@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}ログイン｜{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <h1 class="nn-page-title text-center mt-3">ログイン</h1>
+    {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url('/login') }}" class="nn-card">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="mb-2"><label class="form-label">ユーザー名</label><input name="username" class="form-control" autocomplete="username" autofocus required></div>
+      <div class="mb-3"><label class="form-label">パスワード</label><input type="password" name="password" class="form-control" autocomplete="current-password" required></div>
+      <button class="btn btn-primary w-100">ログイン</button>
+    </form>
+    {% if demo_users %}
+    <div class="nn-card small">
+      <div class="fw-semibold mb-1">デモ用アカウント</div>
+      <table class="table table-sm mb-0">
+        {% for u, name, role, dept, pw in demo_users %}<tr><td><code>{{ u }}</code></td><td><code>{{ pw }}</code></td><td>{{ ROLES[role] }}</td></tr>{% endfor %}
+      </table>
+      <div class="text-muted mt-1">権限ごとに見える番号（限定番号・災害時連絡網など）や操作の違いを試せます。</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

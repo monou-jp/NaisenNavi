@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}ユーザー｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">ユーザー管理</h1>
+{% include "admin/_nav.html" %}
+<div class="d-flex justify-content-between mb-2">
+  <p class="small text-muted mb-0">ログインなしの院内端末閲覧は「設定」で許可できます（院内LANのIP範囲に限定）。</p>
+  <a class="btn btn-sm btn-primary" href="{{ url('/admin/users/new') }}">＋ユーザーを追加</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-nn align-middle">
+  <thead><tr><th>ユーザー名</th><th>表示名</th><th>権限</th><th>担当部署</th><th>最終ログイン</th><th>状態</th></tr></thead>
+  <tbody>
+  {% for u in items %}
+  <tr class="{{ 'text-muted' if not u.active }}">
+    <td><a href="{{ url('/admin/users/' ~ u.id) }}">{{ u.username }}</a></td>
+    <td>{{ u.display_name }}</td><td class="small">{{ ROLES.get(u.role) }}</td>
+    <td class="small">{{ u.department.name if u.department_id }}</td>
+    <td class="small">{{ u.last_login|dt }}</td>
+    <td class="small">{% if not u.active %}無効{% elif u.locked_until and u.locked_until > now %}<span class="text-danger">ロック中</span>{% else %}有効{% endif %}{% if u.must_change_password %}・要PW変更{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="nn-card small">
+  <div class="fw-semibold mb-1">権限の区分</div>
+  <ul class="mb-0">
+    <li><b>職員（閲覧）</b>：外部案内可・院内の番号を検索・閲覧、お気に入り、印刷</li>
+    <li><b>交換・受付</b>：上記＋「限定」の番号（医師の院内携帯など）・災害時連絡網・端末台帳の閲覧</li>
+    <li><b>部署更新担当</b>：自部署の部署情報・番号・職員を編集（設定により管理者の承認制）。自部署の限定番号も閲覧可</li>
+    <li><b>管理者</b>：すべての編集・承認、CSV、当直表、設定、監査ログ、バックアップ</li>
+  </ul>
+</div>
+{% endblock %}

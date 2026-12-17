@@ -1,0 +1,76 @@
+{# 呼び出し側で {% import "partials/macros.html" as m with context %} として使う #}
+{% macro fav_btn(n, on) %}
+<form method="post" action="{{ url('/favorites/toggle') }}" class="d-inline m-0" hx-post="{{ url('/favorites/toggle') }}" hx-swap="outerHTML">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="number_id" value="{{ n.id }}">
+  <button class="nn-fav {{ 'on' if on }}" title="{{ 'お気に入りから外す' if on else 'お気に入りに追加' }}" aria-label="お気に入り">★</button>
+</form>
+{% endmacro %}
+
+{% macro num_row(n, highlight=False, show_owner=None) %}
+<li class="nn-num {{ 'hl' if highlight }}">
+  <span class="kind k-{{ n.kind }}">{{ kinds.get(n.kind, n.kind) }}</span>
+  {% set href = tel_href(n.number, n.kind) %}
+  {% if href %}<a class="no" href="{{ href }}">{{ n.number }}</a>{% else %}<span class="no">{{ n.number }}</span>{% endif %}
+  <span class="lbl">{% if show_owner %}<b>{{ show_owner }}</b> {% endif %}{{ n.label }}{% if n.note %} <small>（{{ n.note }}）</small>{% endif %}</span>
+  {% if n.visibility == 'restricted' %}<span class="nn-vis restricted" title="権限のある人だけに表示">限定</span>
+  {% elif n.visibility == 'public' %}<span class="nn-vis public" title="外部に案内してよい番号">外部可</span>{% endif %}
+  {% if v.logged_in %}{{ fav_btn(n, n.id in fav_ids) }}{% endif %}
+</li>
+{% endmacro %}
+
+{% macro status_badge(s) %}
+{% set mp = {'requested': ('承認待ち','warning'), 'scheduled': ('適用予定','info'), 'applied': ('適用済','success'),
+            'rejected': ('却下','secondary'), 'cancelled': ('取消','secondary'), 'failed': ('失敗','danger'),
+            'applying': ('適用中','info')} %}
+{% set x = mp.get(s, (s, 'secondary')) %}
+<span class="badge text-bg-{{ x[1] }} status-badge">{{ x[0] }}</span>
+{% endmacro %}
+
+{% macro diff_table(diffs) %}
+{% set ops = {'create': '新規', 'update': '変更', 'deactivate': '削除'} %}
+{% set models = {'department': '部署', 'person': '個人', 'number': '番号'} %}
+<div class="table-responsive">
+<table class="table table-sm table-nn nn-diff mb-0">
+  <thead><tr><th style="width:4.5rem">対象</th><th>内容</th><th>項目</th><th>変更前</th><th>変更後</th></tr></thead>
+  <tbody>
+  {% for d in diffs %}
+    {% for c in d.changes %}
+    <tr>
+      {% if loop.first %}<td rowspan="{{ d.changes|length }}"><span class="badge text-bg-light border">{{ models[d.model] }}</span><br><small>{{ ops[d.op] }}</small></td>
+      <td rowspan="{{ d.changes|length }}">{{ d.label }}</td>{% endif %}
+      <td class="text-nowrap">{{ c[0] }}</td><td class="old">{{ c[1] }}</td><td class="new">{{ c[2] }}</td>
+    </tr>
+    {% endfor %}
+  {% else %}
+    <tr><td colspan="5" class="text-muted">変更点はありません</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro duty_card(item, show_empty=True) %}
+{% set t = item.type %}
+<div class="nn-card">
+  <div class="d-flex justify-content-between flex-wrap">
+    <div class="title"><span class="nn-type duty">{{ {'night':'当直','holiday':'日直','oncall':'オンコール'}.get(t.category, '当番') }}</span>{{ t.name }}</div>
+    <div class="meta">{{ t.time_note }}</div>
+  </div>
+  {% if item.assignments %}
+  <ul class="nn-nums">
+    {% for a in item.assignments %}
+    {% set c = duty_contact(a, t) %}
+    <li class="nn-num">
+      <span class="kind k-{{ c[1] or 'other' }}">{{ kinds.get(c[1], '連絡先') if c[1] else '連絡先' }}</span>
+      {% set href = tel_href(c[0], c[1]) if c[1] else None %}
+      {% if href %}<a class="no" href="{{ href }}">{{ c[0] }}</a>{% else %}<span class="no">{{ c[0] }}</span>{% endif %}
+      <span class="lbl">{% if a.person_id %}<a href="{{ url('/person/' ~ a.person_id) }}">{{ a.person.name }}</a> <small>{{ a.person.title }}</small>{% else %}{{ a.person_name }}{% endif %}
+        {% if a.note %}<small>（{{ a.note }}）</small>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif show_empty %}
+  <div class="meta mt-1">担当者未登録{% if t.shared_number %} — 固定番号 <b>{{ t.shared_number }}</b>{% endif %}</div>
+  {% endif %}
+</div>
+{% endmacro %}

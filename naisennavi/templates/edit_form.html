@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ label }}の{{ '編集' if obj else '登録' }}｜{% endblock %}
+{% macro field(fd) %}
+<div class="{{ 'col-sm-6' if fd.half else 'col-12' }}">
+  <label class="form-label" for="f_{{ fd.name }}">{{ fd.label }}{% if fd.required %} <span class="text-danger">*</span>{% endif %}</label>
+  {% if fd.type == 'textarea' %}
+  <textarea class="form-control" rows="3" name="{{ fd.name }}" id="f_{{ fd.name }}" {{ 'readonly' if fd.readonly }}>{{ fd.value }}</textarea>
+  {% elif fd.type == 'select' %}
+  <select class="form-select" name="{{ fd.name }}" id="f_{{ fd.name }}" {{ 'disabled' if fd.readonly }}>
+    {% for val, lbl in fd.options %}<option value="{{ val }}" {{ 'selected' if val|string == fd.value|string }}>{{ lbl }}</option>{% endfor %}
+  </select>
+  {% elif fd.type == 'bool' %}
+  <div class="form-check"><input type="hidden" name="{{ fd.name }}" value="0"><input class="form-check-input" type="checkbox" name="{{ fd.name }}" value="1" id="f_{{ fd.name }}" {{ 'checked' if fd.value in (True, '1', 1) }}><label class="form-check-label small" for="f_{{ fd.name }}">はい</label></div>
+  {% else %}
+  <input class="form-control" type="{{ 'number' if fd.type == 'int' else ('date' if fd.type == 'date' else 'text') }}" name="{{ fd.name }}" id="f_{{ fd.name }}"
+         value="{{ fd.value }}" {{ 'readonly' if fd.readonly }} {{ 'required' if fd.required }} {% if fd.inputmode %}inputmode="{{ fd.inputmode }}"{% endif %}
+         {% if fd.type == 'date' %}min="{{ today.isoformat() }}"{% endif %}>
+  {% endif %}
+  {% if fd.help %}<div class="form-text">{{ fd.help }}</div>{% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<h1 class="nn-page-title">{{ label }}の{{ '編集' if obj else '新規登録' }}{% if obj %} <small class="text-muted fs-6">{{ obj.name if obj.name is defined else obj.number }}</small>{% endif %}</h1>
+{% if errors %}<div class="alert alert-danger py-2">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+{% if upcoming %}
+<div class="alert alert-info py-2 small">この{{ label }}には未反映の変更があります：
+  {% for cs in upcoming %}<div>{{ m.status_badge(cs.status) }} {{ fmt_date(cs.effective_date) }} <a href="{{ url('/history/' ~ cs.id) }}">{{ cs.title }}</a></div>{% endfor %}
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form method="post" class="nn-card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="row g-3">
+        {% for fd in fields %}{{ field(fd) }}{% endfor %}
+      </div>
+      <hr>
+      <div class="row g-3">
+        {% for fd in extra %}<div class="col-sm-6">{{ field(fd) }}</div>{% endfor %}
+      </div>
+      {% if v.role == 'editor' and S.get_bool('editor_needs_approval') %}<div class="alert alert-light border small mt-3 mb-0">保存すると変更依頼として提出され、管理者の承認後に反映されます。</div>{% endif %}
+      <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary">保存</button>
+        <a class="btn btn-outline-secondary" href="javascript:history.back()">戻る</a>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-4">
+    {% if can_deactivate and (kind != 'dept' or v.is_admin) %}
+    <form method="post" action="{{ url('/edit/' ~ kind ~ '/' ~ obj.id ~ '/deactivate') }}" class="nn-card" data-confirm="この{{ label }}を削除（無効化）しますか？履歴は残ります。">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="fw-semibold mb-1">この{{ label }}を削除（無効化）</div>
+      <p class="small text-muted">{{ '異動・退職' if kind == 'person' else '廃止・番号返却' }}などのとき。データは消さずに無効にし、変更履歴と過去の内線表に残ります。</p>
+      <label class="form-label">適用日</label>
+      <input type="date" name="effective_date" class="form-control mb-2" value="{{ today.isoformat() }}" min="{{ today.isoformat() }}">
+      <input name="change_note" class="form-control mb-2" placeholder="理由（任意）">
+      <button class="btn btn-outline-danger w-100">削除（無効化）する</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

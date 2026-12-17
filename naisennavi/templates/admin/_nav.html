@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap gap-1 mb-3 small no-print">
+  {% for href, label in [('/admin','管理トップ'), ('/changes','予定変更'), ('/admin/import','CSV取込'), ('/admin/duty','当直表'),
+                         ('/admin/m/contact-groups','緊急連絡先'), ('/admin/devices','端末台帳'), ('/admin/m/layouts','印刷レイアウト'),
+                         ('/admin/public','外部公開用'), ('/admin/users','ユーザー'), ('/admin/settings','設定'), ('/admin/audit','監査ログ'), ('/admin/backup','バックアップ')] %}
+  <a href="{{ url(href) }}" class="btn btn-sm {{ 'btn-secondary' if request_path == href else 'btn-outline-secondary' }}">{{ label }}</a>
+  {% endfor %}
+</div>

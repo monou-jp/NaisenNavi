@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}緊急・時間外｜{% endblock %}
+{% macro tel(num) %}{% set href = tel_href(num, 'ext') %}{% if href %}<a class="fw-bold" href="{{ href }}">{{ num }}</a>{% else %}<b>{{ num }}</b>{% endif %}{% endmacro %}
+{% macro tree(nodes, all) %}
+<ul>
+  {% for e in nodes %}
+  <li><span class="node"><small class="text-muted">{{ e.role }}</small> {{ e.name }} ☎ {{ tel(e.number) }}{% if e.number2 %} ／ {{ tel(e.number2) }}{% endif %}</span>
+    {% set kids = all|selectattr('parent_id', 'equalto', e.id)|sort(attribute='sort_order')|list %}
+    {% if kids %}{{ tree(kids, all) }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="nn-page-title mb-0">緊急・時間外の連絡先</h1>
+  <button class="btn btn-sm btn-outline-secondary no-print" onclick="window.print()">⎙ このページを印刷</button>
+</div>
+<div class="nn-slot {{ slot }} mb-3"><b>{{ now.strftime('%m/%d %H:%M') }}</b> 現在：{{ slot_label }}</div>
+
+<div class="d-flex justify-content-between align-items-center">
+  <h2 class="nn-h">当直・オンコール <small class="fw-normal text-muted">{{ fmt_date(duty_date) }}{{ '（本日分）' if is_today }}</small></h2>
+  <div class="btn-group btn-group-sm no-print">
+    <a class="btn btn-outline-secondary" href="{{ url('/emergency', date=prev_day.isoformat()) }}">‹ 前日</a>
+    <a class="btn btn-outline-secondary" href="{{ url('/emergency') }}">今日</a>
+    <a class="btn btn-outline-secondary" href="{{ url('/emergency', date=next_day.isoformat()) }}">翌日 ›</a>
+  </div>
+</div>
+<p class="small text-muted mb-2">当直の日付は {{ S.get('duty_switch_time') }} に切り替わります（それまでは前日の当番を表示）。</p>
+<div class="row g-2 nn-duty">
+  {% for item in duty %}<div class="col-md-6">{{ m.duty_card(item) }}</div>
+  {% else %}<p class="text-muted small">当番の登録がありません。</p>{% endfor %}
+</div>
+
+{% for g in groups %}
+<h2 class="nn-h">{{ g.name }}{% if g.visibility == 'restricted' %} <span class="nn-vis restricted">限定</span>{% endif %}</h2>
+{% if g.note %}<p class="small text-muted mb-2">{{ g.note }}</p>{% endif %}
+{% set entries = g.entries|sort(attribute='sort_order')|list %}
+{% if g.category == 'disaster' %}
+  <div class="nn-net nn-card">{{ tree(entries|selectattr('parent_id', 'none')|list, entries) }}</div>
+{% elif g.category == 'emergency_code' %}
+  <div class="row g-2">
+    {% for e in entries %}
+    <div class="col-sm-6 col-lg-3"><div class="nn-card h-100" style="border-top:4px solid {{ {'コードブルー':'#1d4ed8','コードレッド':'#b42318','コードホワイト':'#64748b','コードイエロー':'#ca8a04'}.get(e.role, '#0f766e') }}">
+      <div class="title">{{ e.role }}</div><div>{{ e.name }}</div>
+      <div class="mt-1">☎ {{ tel(e.number) }}</div>
+      {% if e.note %}<div class="meta mt-1">{{ e.note }}</div>{% endif %}
+    </div></div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="nn-card"><ul class="nn-nums">
+    {% for e in entries %}
+    <li class="nn-num"><span class="kind">{{ e.time_note or e.role or '連絡先' }}</span>
+      {% set href = tel_href(e.number, 'direct' if '-' in e.number else 'ext') %}{% if href %}<a class="no" href="{{ href }}">{{ e.number }}</a>{% else %}<span class="no">{{ e.number }}</span>{% endif %}
+      <span class="lbl"><b>{{ e.name }}</b> {% if e.time_note and e.role %}<small>{{ e.role }}</small>{% endif %}{% if e.note %}<small>・{{ e.note }}</small>{% endif %}{% if e.number2 %}<small>（不通時 {{ e.number2 }}）</small>{% endif %}</span></li>
+    {% endfor %}
+  </ul></div>
+{% endif %}
+{% endfor %}
+{% if hidden_groups %}
+<p class="small text-muted mt-3">ほかに権限のある人だけが見られる連絡先：{% for g in hidden_groups %}{{ g.name }}{{ '、' if not loop.last }}{% endfor %}</p>
+{% endif %}
+{% endblock %}

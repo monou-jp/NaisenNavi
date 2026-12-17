@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}監査ログ｜{% endblock %}
+{% block content %}
+<h1 class="nn-page-title">監査ログ</h1>
+{% include "admin/_nav.html" %}
+<form class="row g-2 mb-3 small" method="get">
+  <div class="col-md-3"><select name="action" class="form-select form-select-sm"><option value="">操作：すべて</option>{% for k, l in actions.items() %}<option value="{{ k }}" {{ 'selected' if k == request_action }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input name="user" class="form-control form-control-sm" placeholder="ユーザー"></div>
+  <div class="col-md-2"><input name="kw" class="form-control form-control-sm" placeholder="対象・詳細"></div>
+  <div class="col-md-2"><input type="date" name="from" class="form-control form-control-sm"></div>
+  <div class="col-md-2"><input type="date" name="to" class="form-control form-control-sm"></div>
+  <div class="col-md-1"><button class="btn btn-sm btn-outline-secondary w-100">検索</button></div>
+</form>
+<div class="d-flex justify-content-between small mb-1"><span>{{ total }} 件</span><a href="{{ url('/admin/audit/export.csv') }}?{{ request_qs }}">この条件でCSV出力</a></div>
+<div class="table-responsive">
+<table class="table table-sm table-nn small">
+  <thead><tr><th>日時</th><th>ユーザー</th><th>IP</th><th>操作</th><th>対象</th><th>詳細</th></tr></thead>
+  <tbody>
+  {% for a in items %}
+  <tr class="{{ 'table-warning' if a.action in ('view_restricted','login_failed','login_locked') }}">
+    <td class="text-nowrap">{{ a.at.strftime('%Y/%m/%d %H:%M:%S') }}</td><td>{{ a.username or '-' }}</td><td>{{ a.ip }}</td>
+    <td class="text-nowrap">{{ actions.get(a.action, a.action) }}</td><td>{{ a.target }}</td>
+    <td class="text-break" style="max-width:24rem">{{ a.detail[:300] }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pages > 1 %}<nav><ul class="pagination pagination-sm flex-wrap">{% for i in range(1, [pages, 30]|min + 1) %}<li class="page-item {{ 'active' if i == page }}"><a class="page-link" href="?page={{ i }}&{{ request_qs_nopage }}">{{ i }}</a></li>{% endfor %}</ul></nav>{% endif %}
+<p class="small text-muted">限定番号を含む画面の表示・個人詳細の閲覧・印刷・CSV出力・ログイン失敗などを記録しています。</p>
+{% endblock %}

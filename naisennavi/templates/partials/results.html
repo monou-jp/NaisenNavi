@@ -1,0 +1,52 @@
+{% import "partials/macros.html" as m with context %}
+{% if not qs %}
+<div class="text-muted small">
+  <p class="mb-1">ひらがな・カタカナ・略称・番号の一部でも検索できます。スペースで区切ると絞り込み（例：「3階 師長」）。</p>
+  <p class="mb-0">「〇〇の件はどこ？」は用件のことば（例：<a href="{{ url('/search', q='診断書') }}">診断書</a>、<a href="{{ url('/search', q='駐車場') }}">駐車場</a>、<a href="{{ url('/search', q='給料') }}">給料</a>）で探せます。</p>
+</div>
+{% elif not results %}
+<div class="nn-card text-muted">「{{ qs }}」に一致するものは見つかりませんでした。
+  {% if is_number %}<a href="{{ url('/lookup', n=qs) }}">逆引きで過去の番号も調べる</a>{% endif %}
+</div>
+{% else %}
+<div class="small text-muted mb-2">{{ results|length }} 件{% if is_number %}（番号の一部に一致）{% endif %}</div>
+{% for r in results %}
+  {% set o = r.obj %}
+  <div class="nn-card">
+  {% if r.type == 'dept' %}
+    <div class="d-flex justify-content-between flex-wrap gap-1">
+      <div class="title"><span class="nn-type">部署</span><a href="{{ url('/dept/' ~ o.id) }}">{{ o.name }}</a>
+        {% if o.short_name and o.short_name != o.name %}<small class="text-muted fw-normal">（{{ o.short_name }}）</small>{% endif %}</div>
+      <div class="meta">{{ o.parent_name ~ ' ／ ' if o.parent_name }}{{ o.building }}{{ o.floor }}{{ ' ' ~ o.room if o.room }}</div>
+    </div>
+  {% elif r.type == 'person' %}
+    <div class="d-flex justify-content-between flex-wrap gap-1">
+      <div class="title"><span class="nn-type person">個人</span><a href="{{ url('/person/' ~ o.id) }}">{{ o.name }}</a> <small class="text-muted fw-normal">{{ o.title }}</small></div>
+      <div class="meta">{% if o.dept %}<a href="{{ url('/dept/' ~ o.dept.id) }}">{{ o.dept.name }}</a>{% endif %}</div>
+    </div>
+  {% elif r.type == 'number' %}
+    <div class="title"><span class="nn-type">番号</span>{{ o.label }}</div>
+  {% elif r.type == 'duty' %}
+    <div class="title"><span class="nn-type duty">当番</span><a href="{{ url('/emergency') }}">{{ o.name }}</a> <small class="text-muted fw-normal">{{ o.time_note }}</small></div>
+    {% if not v.can_see({'visibility': o.visibility}) %}<div class="nn-hidden-note">担当者・番号は権限のある人だけに表示されます</div>{% else %}
+    <ul class="nn-nums">
+      {% if o.shared_number %}<li class="nn-num"><span class="kind k-phs">固定</span>{% set href = tel_href(o.shared_number, 'phs') %}{% if href %}<a class="no" href="{{ href }}">{{ o.shared_number }}</a>{% else %}<span class="no">{{ o.shared_number }}</span>{% endif %}<span class="lbl">{{ o.name }}の番号</span></li>{% endif %}
+      {% for a in duty_today.get(o.id, []) %}
+      <li class="nn-num"><span class="kind">今日</span><span class="lbl"><b>{{ a.person.name if a.person_id else a.person_name }}</b> {{ duty_contact(a, o)[0] if not o.shared_number }}</span></li>
+      {% endfor %}
+    </ul>{% endif %}
+  {% elif r.type == 'contact' %}
+    <div class="title"><span class="nn-type contact">{{ o.group.name }}</span>{{ o.name }} <small class="text-muted fw-normal">{{ o.role }}</small></div>
+    {% if v.can_see({'visibility': o.group.visibility}) %}
+    <ul class="nn-nums"><li class="nn-num"><span class="kind">{{ o.time_note or '連絡先' }}</span><span class="no">{{ o.number }}</span><span class="lbl">{{ o.note }}{% if o.number2 %}（不通時 {{ o.number2 }}）{% endif %}</span></li></ul>
+    {% else %}<div class="nn-hidden-note">番号は権限のある人だけに表示されます</div>{% endif %}
+  {% endif %}
+
+  {% if r.reasons %}<div class="mt-1">{% for k, val in r.reasons %}<span class="why me-1">{{ k }}：{{ val }}</span>{% endfor %}</div>{% endif %}
+  {% if r.numbers %}
+    <ul class="nn-nums">{% for n in r.numbers %}{{ m.num_row(n, highlight=(n.id in r.highlight)) }}{% endfor %}</ul>
+  {% endif %}
+  {% if r.hidden %}<div class="nn-hidden-note mt-1">ほかに表示権限のない番号が {{ r.hidden }} 件あります</div>{% endif %}
+  </div>
+{% endfor %}
+{% endif %}
